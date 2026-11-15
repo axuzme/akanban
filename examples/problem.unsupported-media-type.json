@@ -1,0 +1,9 @@
+{
+  "type": "urn:akanban:problem:unsupported-media-type",
+  "title": "Content-Type não suportado",
+  "status": 415,
+  "detail": "Content-Type não suportado.",
+  "instance": "/akanban/v1/cards/0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "code": "unsupported-media-type"
+}

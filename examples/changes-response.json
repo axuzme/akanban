@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "seq": 101,
+      "resource": "card",
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "op": "upsert",
+      "version": 1,
+      "at": "2026-11-14T12:00:00Z",
+      "origin": "example-crm",
+      "data": {
+        "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+        "version": 1,
+        "created_at": "2026-11-14T12:00:00Z",
+        "updated_at": "2026-11-14T12:30:00Z",
+        "external_refs": [
+          {
+            "system": "example-crm",
+            "id": "task_88121"
+          }
+        ],
+        "extensions": {},
+        "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+        "column_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0011",
+        "parent_card_id": null,
+        "title": "Implementar login com passkey",
+        "description": "Registro e asserção **reais**.",
+        "description_format": "markdown",
+        "rank": "a0V",
+        "priority": "high",
+        "start_at": "2026-11-15",
+        "due_at": "2026-11-20",
+        "all_day": true,
+        "completed_at": null,
+        "assignees": [
+          {
+            "principal_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+            "display_name": "Ana Teste"
+          }
+        ],
+        "label_ids": [
+          "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0040"
+        ],
+        "custom_fields": {
+          "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0050": "opt_1"
+        },
+        "created_by": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090"
+      }
+    },
+    {
+      "seq": 102,
+      "resource": "card",
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0021",
+      "op": "delete",
+      "version": 3,
+      "at": "2026-11-14T12:30:00Z",
+      "origin": null,
+      "data": {
+        "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0021",
+        "deleted_at": "2026-11-14T12:30:00Z"
+      }
+    },
+    {
+      "seq": 103,
+      "resource": "column",
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0012",
+      "op": "reorder",
+      "version": null,
+      "at": "2026-11-14T12:31:00Z",
+      "origin": "example-crm",
+      "data": {
+        "ordered_ids": [
+          "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+          "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0023",
+          "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0022"
+        ],
+        "order_revision": "8c1f0a52d9e34b7ea6f1203c4d5b6a79"
+      }
+    }
+  ],
+  "next_cursor": "eyJzZXEiOjEwMn0",
+  "has_more": true,
+  "high_watermark": 140
+}

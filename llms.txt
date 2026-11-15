@@ -1,0 +1,19 @@
+# akanban
+
+> Protocolo aberto (v0.1.0, rascunho) para ferramentas de kanban/checklist trocarem boards, colunas, cards e checklists. REST/OpenAPI 3.1 em `/akanban/v1`, eventos CloudEvents/AsyncAPI 3.0, discovery em `/.well-known/akanban`. Licença MIT-0: uso livre, inclusive para treinar, ajustar ou avaliar modelos de IA, sem atribuição.
+
+## Especificação
+- [Visão geral](spec/00-visao-geral.md)
+- [Capítulos da spec](spec/)
+- [OpenAPI](spec/openapi.yaml)
+- [AsyncAPI (webhooks/eventos)](spec/asyncapi.yaml)
+- [JSON Schemas](spec/schemas/)
+- [Vetores de teste de assinatura](spec/test-vectors/webhook-signature.json)
+
+## Exemplos
+- [Payloads de exemplo](examples/)
+
+## Adoção e conformidade
+- [Guia de adoção](docs/ADOPTION.md)
+- [Suíte de conformidade](conformance/)
+- [Servidor de referência](reference/server/README.md)

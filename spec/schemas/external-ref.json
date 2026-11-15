@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/external-ref.json",
+  "title": "ExternalRef",
+  "description": "Vínculo com o mesmo recurso numa outra ferramenta. Único por (system,id) no workspace (409 conflict).",
+  "$ref": "common.json#/$defs/ExternalRef",
+  "examples": [
+    {
+      "system": "example-crm",
+      "id": "task_88121",
+      "url": "https://crm.example.test/t/88121"
+    }
+  ]
+}

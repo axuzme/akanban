@@ -1,0 +1,270 @@
+{
+  "board": {
+    "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+    "version": 3,
+    "created_at": "2026-11-14T12:00:00Z",
+    "updated_at": "2026-11-14T12:30:00Z",
+    "external_refs": [
+      {
+        "system": "trello",
+        "id": "brd_55",
+        "url": "https://trello.test/b/55"
+      }
+    ],
+    "extensions": {},
+    "workspace_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+    "name": "Sprint 42",
+    "description": "Quadro da sprint",
+    "archived": false,
+    "columns_mutable": true
+  },
+  "columns": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0010",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "name": "A fazer",
+      "rank": "a0",
+      "category": "todo",
+      "color": "#3B82F6",
+      "wip_limit": null,
+      "implicit": false,
+      "is_terminal": false,
+      "role": "backlog",
+      "order_revision": "e4da3b7fbbce2345d7772b0674a318d5"
+    },
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0011",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "name": "Fazendo",
+      "rank": "a1",
+      "category": "doing",
+      "color": "#3B82F6",
+      "wip_limit": 3,
+      "implicit": false,
+      "is_terminal": false,
+      "role": "in_progress",
+      "order_revision": "e4da3b7fbbce2345d7772b0674a318d5"
+    },
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0012",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "name": "Feito",
+      "rank": "a2",
+      "category": "done",
+      "color": "#3B82F6",
+      "wip_limit": null,
+      "implicit": false,
+      "is_terminal": true,
+      "role": "done",
+      "order_revision": "e4da3b7fbbce2345d7772b0674a318d5"
+    }
+  ],
+  "labels": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0040",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "name": "backend",
+      "color": "blue"
+    }
+  ],
+  "custom_fields": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0050",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "name": "Estimativa",
+      "type": "select",
+      "options": [
+        {
+          "id": "opt_1",
+          "label": "M",
+          "color": "green"
+        },
+        {
+          "id": "opt_2",
+          "label": "G"
+        }
+      ],
+      "rank": "a0"
+    }
+  ],
+  "principals": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+      "kind": "user",
+      "display_name": "Ana Teste",
+      "external_refs": [
+        {
+          "system": "example-crm",
+          "id": "u_7"
+        }
+      ],
+      "extensions": {}
+    }
+  ],
+  "cards": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "version": 4,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [
+        {
+          "system": "example-crm",
+          "id": "task_88121"
+        }
+      ],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "column_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0011",
+      "parent_card_id": null,
+      "title": "Implementar login com passkey",
+      "description": "Registro e asserção **reais**.",
+      "description_format": "markdown",
+      "rank": "a0V",
+      "priority": "high",
+      "start_at": "2026-11-15",
+      "due_at": "2026-11-20",
+      "all_day": true,
+      "completed_at": null,
+      "assignees": [
+        {
+          "principal_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+          "display_name": "Ana Teste"
+        }
+      ],
+      "label_ids": [
+        "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0040"
+      ],
+      "custom_fields": {
+        "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0050": "opt_1"
+      },
+      "created_by": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090"
+    },
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0021",
+      "version": 2,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+      "column_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0011",
+      "parent_card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "title": "Subtarefa: validar origin",
+      "description": "Registro e asserção **reais**.",
+      "description_format": "markdown",
+      "rank": "a1",
+      "priority": "high",
+      "start_at": "2026-11-15",
+      "due_at": "2026-11-20",
+      "all_day": true,
+      "completed_at": null,
+      "assignees": [],
+      "label_ids": [],
+      "custom_fields": {},
+      "created_by": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090"
+    }
+  ],
+  "checklists": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0030",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "title": "Critérios",
+      "rank": "a0"
+    }
+  ],
+  "checklist_items": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0031",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "checklist_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0030",
+      "text": "Challenge reutilizado rejeitado",
+      "done": true,
+      "done_at": "2026-11-14T12:30:00Z",
+      "rank": "a0",
+      "assignee": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+      "due_at": null
+    }
+  ],
+  "comments": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0060",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "author": {
+        "principal_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+        "display_name": "Ana Teste"
+      },
+      "body": "Pronto para revisão.",
+      "body_format": "markdown",
+      "edited_at": null
+    }
+  ],
+  "attachments": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0070",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "name": "especificacao.pdf",
+      "media_type": "application/pdf",
+      "size_bytes": 20480,
+      "url": "https://files.example.test/d/abc123",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0080",
+      "version": 1,
+      "created_at": "2026-11-14T12:00:00Z",
+      "updated_at": "2026-11-14T12:30:00Z",
+      "external_refs": [],
+      "extensions": {},
+      "card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "depends_on_card_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0021",
+      "type": "finish_to_start"
+    }
+  ]
+}

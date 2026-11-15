@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/webhook-subscription.json",
+  "title": "WebhookSubscription",
+  "description": "Assinatura de webhook. `secret` só aparece nas respostas de criação e de rotação (uma vez). additionalProperties=false exceto `extensions`.",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "url",
+    "event_types",
+    "state",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "description": "https; http só loopback/.test em dev. Em produção IP privado/link-local/metadata → 422."
+    },
+    "event_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(\\*|akanban\\.v1\\.[a-z_]+\\.[a-z]+)$"
+      }
+    },
+    "board_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.json#/$defs/Id"
+      }
+    },
+    "secret": {
+      "type": "string",
+      "minLength": 43,
+      "description": ">=32 bytes aleatórios (base64url). Devolvido uma vez.",
+      "readOnly": true
+    },
+    "state": {
+      "enum": [
+        "active",
+        "paused",
+        "disabled"
+      ]
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    }
+  }
+}

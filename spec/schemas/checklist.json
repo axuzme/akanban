@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/checklist.json",
+  "title": "Checklist",
+  "description": "Checklist de um card (a checklist plana de uma ferramenta típica é uma checklist com title \"\"). additionalProperties=false (exceto dentro de `extensions`, que é aberto por desenho).",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "created_at",
+    "updated_at",
+    "card_id",
+    "title",
+    "rank"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "description": "Somente em tombstone.",
+      "readOnly": true
+    },
+    "card_id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "rank": {
+      "$ref": "common.json#/$defs/Rank",
+      "readOnly": true
+    }
+  }
+}

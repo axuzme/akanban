@@ -1,0 +1,4093 @@
+openapi: 3.1.0
+info:
+  title: akanban
+  version: 0.1.0
+  summary: Protocolo aberto para interoperar boards, cards e checklists entre ferramentas.
+  description: "Contrato máquina-legível do akanban v0.1.0 (instável: 0.x pode quebrar em minor com aviso). A suíte de conformidade e o teste de matriz de acesso derivam o inventário de `x-akanban-capability` e `x-akanban-level` de cada operação. Recursos usam `additionalProperties:false` exceto em `extensions`."
+  license:
+    name: MIT-0
+    identifier: MIT-0
+  contact:
+    name: akanban contributors
+    url: https://github.com/axuzme/akanban
+  x-akanban-level-semantics: "x-akanban-level é o MENOR nível (1|2|3) em que a operação é exigida: L1 leitura; L2 CRUD+ETag+paginação+erros+idempotência; L3 webhooks+changes+external_refs+tombstones."
+servers:
+  - url: /akanban/v1
+    description: Prefixo do protocolo (relativo ao host). healthz, readyz, oauth/token e .well-known usam `/`.
+tags:
+  - name: ops
+    description: Operação (health, token)
+  - name: discovery
+    description: Descoberta
+  - name: workspaces
+    description: Workspaces
+  - name: boards
+    description: Boards
+  - name: columns
+    description: Colunas (status)
+  - name: cards
+    description: Cards
+  - name: checklists
+    description: Checklists e itens
+  - name: labels
+    description: Labels
+  - name: custom-fields
+    description: Campos customizados
+  - name: comments
+    description: Comentários
+  - name: attachments
+    description: Anexos (por referência)
+  - name: dependencies
+    description: Dependências
+  - name: principals
+    description: Principals
+  - name: sync
+    description: Feed de mudanças
+  - name: webhooks
+    description: Assinaturas de webhook
+security:
+  - oauth2:
+      - board:read
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness
+      tags:
+        - ops
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security: []
+      responses:
+        "200":
+          description: Vivo
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    const: ok
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+    servers:
+      - url: /
+  /readyz:
+    get:
+      operationId: getReadyz
+      summary: Readiness (dependências)
+      tags:
+        - ops
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security: []
+      responses:
+        "200":
+          description: Pronto
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    enum:
+                      - ready
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    servers:
+      - url: /
+  /.well-known/akanban:
+    get:
+      operationId: getCapabilities
+      summary: Descoberta de capabilities
+      description: Sem autenticação. Fonte da verdade do que a suíte de conformidade testa.
+      tags:
+        - discovery
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security: []
+      responses:
+        "200":
+          description: Capabilities
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/capabilities.json
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    servers:
+      - url: /
+  /oauth/token:
+    post:
+      operationId: issueToken
+      summary: Token (client_credentials)
+      description: Fornecido pelo servidor de referência; em produção o AS é do host (ver `token_endpoint` da discovery). Resposta RFC 6749 §5.1; erros RFC 6749 §5.2 (também problem+json).
+      tags:
+        - ops
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - grant_type
+              properties:
+                grant_type:
+                  const: client_credentials
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                scope:
+                  type: string
+                  examples:
+                    - board:read board:write
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Cache-Control:
+              description: no-store
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    const: Bearer
+                  expires_in:
+                    type: integer
+                  scope:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    servers:
+      - url: /
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: Lista workspaces do tenant
+      tags:
+        - workspaces
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspacePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createWorkspace
+      summary: Cria workspace
+      tags:
+        - workspaces
+      x-akanban-capability: workspaces_write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/workspace-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/workspace.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /workspaces/{wid}:
+    get:
+      operationId: getWorkspace
+      summary: Obtém workspace
+      tags:
+        - workspaces
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceId"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/workspace.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /workspaces/{wid}/boards:
+    get:
+      operationId: listBoards
+      summary: Lista boards
+      description: "Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id). Polling (capability `polling`): `updated_since` filtra `updated_at > valor` (estrito) e, quando presente, a ordem passa a ser (updated_at, id) asc; com `include_deleted=true` devolve tombstones. Cliente guarda o maior updated_at visto e relê com sobreposição de 1s (idempotente por (id,version))."
+      tags:
+        - boards
+      x-akanban-capability: core
+      x-akanban-level: 1
+      x-akanban-note: "updated_since/include_deleted exigem a capability polling (ou sync); sem ela o servidor responde 501 capability-unsupported se o parâmetro for usado."
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+        - $ref: "#/components/parameters/UpdatedSince"
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createBoard
+      summary: Cria Board
+      tags:
+        - boards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceId"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/board-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/board.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /boards/{id}:
+    get:
+      operationId: getBoard
+      summary: Obtém Board
+      tags:
+        - boards
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/board.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      operationId: patchBoard
+      summary: Atualiza Board (JSON Merge Patch)
+      tags:
+        - boards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/board-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/board-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/board.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteBoard
+      summary: Remove Board (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - boards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /boards/{id}/columns:
+    get:
+      operationId: listColumns
+      summary: Lista columns
+      description: "Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id). Polling (capability `polling`): `updated_since` filtra `updated_at > valor` (estrito) e, quando presente, a ordem passa a ser (updated_at, id) asc; com `include_deleted=true` devolve tombstones. Cliente guarda o maior updated_at visto e relê com sobreposição de 1s (idempotente por (id,version))."
+      tags:
+        - columns
+      x-akanban-capability: core
+      x-akanban-level: 1
+      x-akanban-note: "updated_since/include_deleted exigem a capability polling (ou sync); sem ela o servidor responde 501 capability-unsupported se o parâmetro for usado."
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+        - $ref: "#/components/parameters/UpdatedSince"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColumnPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createColumn
+      summary: Cria Column
+      tags:
+        - columns
+      x-akanban-capability: columns
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/column-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/column.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /columns/{id}:
+    get:
+      operationId: getColumn
+      summary: Obtém Column
+      tags:
+        - columns
+      x-akanban-capability: columns
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/column.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      operationId: patchColumn
+      summary: Atualiza Column (JSON Merge Patch)
+      tags:
+        - columns
+      x-akanban-capability: columns
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/column-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/column-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/column.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteColumn
+      summary: Remove Column (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - columns
+      x-akanban-capability: columns
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+        - name: move_cards_to
+          in: query
+          description: Coluna destino dos cards (mesmo board). Sem este parâmetro, coluna com cards → 409 `column-not-empty`.
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /columns/{id}/move:
+    post:
+      operationId: moveColumn
+      summary: Move Column (reordenação relativa)
+      description: "Corpo: {before_id? | after_id? | position?}. Rank calculado pelo servidor. Akanban-Expected-Order-Revision não se aplica (a revisão é por coluna de cards)."
+      tags:
+        - columns
+      x-akanban-capability: columns
+      x-akanban-level: 2
+      x-akanban-note: "Exatamente UM de before_id|after_id|position (nenhum = fim). `position` (índice 0-based na coluna destino já sem o item; >= n = fim) exige a capability move_position; só então: sem a capability → 501 capability-unsupported. Mover por before_id/after_id exige só a capability do recurso."
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/move-request.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/column.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /boards/{id}/cards:
+    get:
+      operationId: listCards
+      summary: Lista cards
+      description: "Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id). Polling (capability `polling`): `updated_since` filtra `updated_at > valor` (estrito) e, quando presente, a ordem passa a ser (updated_at, id) asc; com `include_deleted=true` devolve tombstones. Cliente guarda o maior updated_at visto e relê com sobreposição de 1s (idempotente por (id,version))."
+      tags:
+        - cards
+      x-akanban-capability: core
+      x-akanban-level: 1
+      x-akanban-note: "updated_since/include_deleted exigem a capability polling (ou sync); sem ela o servidor responde 501 capability-unsupported se o parâmetro for usado."
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+        - name: column_id
+          in: query
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+        - name: assignee
+          in: query
+          description: principal_id
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+        - name: label_id
+          in: query
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+        - name: parent_card_id
+          in: query
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+        - $ref: "#/components/parameters/UpdatedSince"
+        - name: external_ref
+          in: query
+          description: "`<system>:<id>`"
+          schema:
+            type: string
+            pattern: ^[a-z][a-z0-9_-]*:.+$
+        - name: q
+          in: query
+          description: Busca textual opcional em title/description.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createCard
+      summary: Cria Card
+      tags:
+        - cards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/card-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/card.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}:
+    get:
+      operationId: getCard
+      summary: Obtém Card
+      tags:
+        - cards
+      x-akanban-capability: core
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/card.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      operationId: patchCard
+      summary: Atualiza Card (JSON Merge Patch)
+      tags:
+        - cards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/card-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/card-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/card.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteCard
+      summary: Remove Card (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - cards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+        - name: cascade
+          in: query
+          description: "`true` tombstona também os dependentes (subcards ativos e arestas de dependency). Sem `cascade`, card com dependentes (subcards ativos OU outros cards que dependem dele) → 409 `has-dependents`."
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}/move:
+    post:
+      operationId: moveCard
+      summary: Move Card (reordenação relativa)
+      description: "Corpo: {column_id?, before_id? | after_id? | position?}. Move entre colunas e/ou reordena; emite card.moved. Com rank_stability=derived os irmãos da coluna destino podem ter o rank alterado SEM version++: o 200 traz Akanban-Reordered-Columns, e (sync) emite reorder/column.reordered. Cliente que usa `position` SHOULD enviar Akanban-Expected-Order-Revision (divergente → 409 order-conflict)."
+      tags:
+        - cards
+      x-akanban-capability: write
+      x-akanban-level: 2
+      x-akanban-note: "Exatamente UM de before_id|after_id|position (nenhum = fim). `position` (índice 0-based na coluna destino já sem o item; >= n = fim) exige a capability move_position; só então: sem a capability → 501 capability-unsupported. Mover por before_id/after_id exige só a capability do recurso."
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+        - $ref: "#/components/parameters/ExpectedOrderRevision"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/move-request.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Akanban-Reordered-Columns:
+              $ref: "#/components/headers/Akanban-Reordered-Columns"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/card.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}/checklists:
+    get:
+      operationId: listChecklists
+      summary: Lista checklists
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createChecklist
+      summary: Cria Checklist
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/checklist-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/checklist.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /checklists/{id}:
+    patch:
+      operationId: patchChecklist
+      summary: Atualiza Checklist (JSON Merge Patch)
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/checklist-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/checklist-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/checklist.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteChecklist
+      summary: Remove Checklist (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /checklists/{id}/items:
+    get:
+      operationId: listChecklistItems
+      summary: Lista items
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 1
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistItemPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createChecklistItem
+      summary: Cria ChecklistItem
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/checklist-item-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/checklist-item.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /items/{id}:
+    patch:
+      operationId: patchChecklistItem
+      summary: Atualiza ChecklistItem (JSON Merge Patch)
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/checklist-item-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/checklist-item-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/checklist-item.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteChecklistItem
+      summary: Remove ChecklistItem (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /items/{id}/move:
+    post:
+      operationId: moveChecklistItem
+      summary: Move ChecklistItem (reordenação relativa)
+      description: "Corpo: {before_id? | after_id? | position?, checklist_id?}."
+      tags:
+        - checklists
+      x-akanban-capability: checklists
+      x-akanban-level: 2
+      x-akanban-note: "Exatamente UM de before_id|after_id|position (nenhum = fim). `position` (índice 0-based na coluna destino já sem o item; >= n = fim) exige a capability move_position; só então: sem a capability → 501 capability-unsupported. Mover por before_id/after_id exige só a capability do recurso."
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/move-request.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Akanban-Reordered-Columns:
+              $ref: "#/components/headers/Akanban-Reordered-Columns"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/checklist-item.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /boards/{id}/labels:
+    get:
+      operationId: listLabels
+      summary: Lista labels
+      description: "Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id). Polling (capability `polling`): `updated_since` filtra `updated_at > valor` (estrito) e, quando presente, a ordem passa a ser (updated_at, id) asc; com `include_deleted=true` devolve tombstones. Cliente guarda o maior updated_at visto e relê com sobreposição de 1s (idempotente por (id,version))."
+      tags:
+        - labels
+      x-akanban-capability: labels
+      x-akanban-level: 1
+      x-akanban-note: "updated_since/include_deleted exigem a capability polling (ou sync); sem ela o servidor responde 501 capability-unsupported se o parâmetro for usado."
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+        - $ref: "#/components/parameters/UpdatedSince"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabelPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createLabel
+      summary: Cria Label
+      tags:
+        - labels
+      x-akanban-capability: labels
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/label-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/label.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /labels/{id}:
+    patch:
+      operationId: patchLabel
+      summary: Atualiza Label (JSON Merge Patch)
+      tags:
+        - labels
+      x-akanban-capability: labels
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/label-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/label-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/label.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteLabel
+      summary: Remove Label (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - labels
+      x-akanban-capability: labels
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /boards/{id}/custom-fields:
+    get:
+      operationId: listCustomFields
+      summary: Lista custom-fields
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - custom-fields
+      x-akanban-capability: custom_fields
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomFieldPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createCustomField
+      summary: Cria CustomField
+      tags:
+        - custom-fields
+      x-akanban-capability: custom_fields
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/custom-field-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/custom-field.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /custom-fields/{id}:
+    patch:
+      operationId: patchCustomField
+      summary: Atualiza CustomField (JSON Merge Patch)
+      tags:
+        - custom-fields
+      x-akanban-capability: custom_fields
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/custom-field-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/custom-field-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/custom-field.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteCustomField
+      summary: Remove CustomField (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - custom-fields
+      x-akanban-capability: custom_fields
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}/comments:
+    get:
+      operationId: listComments
+      summary: Lista comments
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - comments
+      x-akanban-capability: comments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createComment
+      summary: Cria Comment
+      tags:
+        - comments
+      x-akanban-capability: comments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/comment-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/comment.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /comments/{id}:
+    patch:
+      operationId: patchComment
+      summary: Atualiza Comment (JSON Merge Patch)
+      tags:
+        - comments
+      x-akanban-capability: comments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/comment-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/comment-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/comment.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteComment
+      summary: Remove Comment (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - comments
+      x-akanban-capability: comments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}/attachments:
+    get:
+      operationId: listAttachments
+      summary: Lista attachments
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - attachments
+      x-akanban-capability: attachments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachmentPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createAttachment
+      summary: Cria Attachment
+      tags:
+        - attachments
+      x-akanban-capability: attachments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/attachment-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/attachment.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /attachments/{id}:
+    delete:
+      operationId: deleteAttachment
+      summary: Remove Attachment (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - attachments
+      x-akanban-capability: attachments
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /cards/{id}/dependencies:
+    get:
+      operationId: listDependencies
+      summary: Lista dependencies
+      description: Paginação keyset; ordem estável documentada na descrição do recurso (rank asc, id asc; ou created_at, id).
+      tags:
+        - dependencies
+      x-akanban-capability: dependencies
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/IncludeDeleted"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DependencyPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createDependency
+      summary: Cria Dependency
+      tags:
+        - dependencies
+      x-akanban-capability: dependencies
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/dependency-create.json
+      responses:
+        "201":
+          description: Criado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/dependency.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /dependencies/{id}:
+    delete:
+      operationId: deleteDependency
+      summary: Remove Dependency (vira tombstone)
+      description: "Idempotente: 204 se o tombstone existe; 404 se nunca existiu/inacessível. O conteúdo pessoal é apagado imediatamente."
+      tags:
+        - dependencies
+      x-akanban-capability: dependencies
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removido
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /workspaces/{wid}/principals:
+    get:
+      operationId: listPrincipals
+      summary: Lista principals
+      tags:
+        - principals
+      x-akanban-capability: principals
+      x-akanban-level: 2
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrincipalPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /workspaces/{wid}/changes:
+    get:
+      operationId: listChanges
+      summary: Feed de mudanças (sync)
+      description: Ordem = seq. Sem cursor = ressincronização completa (pais antes de filhos). Cursor expirado → 410 `cursor-expired`. Consumidor idempotente por (resource,id,version).
+      tags:
+        - sync
+      x-akanban-capability: sync
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/WorkspaceId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/changes-page.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "410":
+          $ref: "#/components/responses/CursorExpired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions:
+    get:
+      operationId: listWebhookSubscriptions
+      summary: Lista assinaturas
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      operationId: createWebhookSubscription
+      summary: Cria assinatura (devolve o secret uma vez)
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/webhook-subscription-create.json
+      responses:
+        "201":
+          description: Criada
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            Location:
+              $ref: "#/components/headers/Location"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/Idempotent-Replayed"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-subscription.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions/{id}:
+    get:
+      operationId: getWebhookSubscription
+      summary: Obtém assinatura (sem secret)
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-subscription.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      operationId: patchWebhookSubscription
+      summary: Atualiza assinatura
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: ./schemas/webhook-subscription-patch.json
+          application/json:
+            schema:
+              $ref: ./schemas/webhook-subscription-patch.json
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-subscription.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      operationId: deleteWebhookSubscription
+      summary: Remove assinatura
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IfMatch"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "204":
+          description: Removida
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "412":
+          $ref: "#/components/responses/VersionConflict"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions/{id}/rotate-secret:
+    post:
+      operationId: rotateWebhookSecret
+      summary: Rotaciona o secret
+      description: Novo secret devolvido uma vez; o emissor assina com novo E antigo por >= 24h (várias v1).
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-subscription.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions/{id}/ping:
+    post:
+      operationId: pingWebhookSubscription
+      summary: Envia webhook.ping
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "202":
+          description: Ping enfileirado
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-delivery.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions/{id}/deliveries:
+    get:
+      operationId: listWebhookDeliveries
+      summary: Últimas entregas e estado (debug)
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:read
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: state
+          in: query
+          schema:
+            enum:
+              - pending
+              - delivered
+              - retrying
+              - dead
+      responses:
+        "200":
+          description: OK
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+            X-Page-Limit:
+              $ref: "#/components/headers/X-Page-Limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDeliveryPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /webhook-subscriptions/{id}/deliveries/{delivery_id}/redeliver:
+    post:
+      operationId: redeliverWebhookDelivery
+      summary: Reenvia entrega (DLQ)
+      tags:
+        - webhooks
+      x-akanban-capability: webhooks
+      x-akanban-level: 3
+      security:
+        - oauth2:
+            - board:write
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: delivery_id
+          in: path
+          required: true
+          schema:
+            $ref: ./schemas/common.json#/$defs/Id
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/AkanbanOrigin"
+      responses:
+        "202":
+          description: Reentrega enfileirada
+          headers:
+            RateLimit-Limit:
+              $ref: "#/components/headers/RateLimit-Limit"
+            RateLimit-Remaining:
+              $ref: "#/components/headers/RateLimit-Remaining"
+            RateLimit-Reset:
+              $ref: "#/components/headers/RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/webhook-delivery.json
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "501":
+          $ref: "#/components/responses/CapabilityUnsupported"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: OAuth 2.0 client_credentials; JWT RFC 9068. `board:write` NÃO implica `board:read`.
+      flows:
+        clientCredentials:
+          tokenUrl: /oauth/token
+          scopes:
+            board:read: GET + changes + deliveries
+            board:write: POST/PATCH/DELETE e gestão de webhooks
+  parameters:
+    WorkspaceId:
+      name: wid
+      in: path
+      required: true
+      schema:
+        $ref: ./schemas/common.json#/$defs/Id
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: ./schemas/common.json#/$defs/Id
+    Limit:
+      name: limit
+      in: query
+      description: Default 50; acima de page_max (200) é clampado; efetivo em X-Page-Limit.
+      schema:
+        type: integer
+        minimum: 1
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaco; adulterado → 400 invalid-cursor.
+      schema:
+        type: string
+        maxLength: 2048
+    UpdatedSince:
+      name: updated_since
+      in: query
+      description: "RFC 3339 UTC. Filtra `updated_at > valor` (estrito); com ele a ordem é (updated_at, id) asc. Base do sync por polling (capability `polling`): guarde o maior updated_at visto e releia com sobreposição de 1s; consumidor idempotente por (id,version)."
+      schema:
+        $ref: ./schemas/common.json#/$defs/Timestamp
+    ExpectedOrderRevision:
+      name: Akanban-Expected-Order-Revision
+      in: header
+      description: "order_revision da coluna destino lida pelo cliente. Cliente que usa `position` SHOULD enviar; divergente → 409 `order-conflict` (ext `current_order_revision`); releia e reenvie. If-Match do card continua valendo (412)."
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    IncludeDeleted:
+      name: include_deleted
+      in: query
+      description: Inclui tombstones `{id,deleted_at,version,resource}` (escopo read). Em listagens de boards, columns, cards e labels exige a capability `polling` (ou `sync`).
+      schema:
+        type: boolean
+        default: false
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag forte `"<version>"`. Ausente → 428; divergente → 412.
+      schema:
+        type: string
+        pattern: ^"[0-9]+"$
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: "`*` opcional em POST (criar só se não existir)."
+      schema:
+        const: "*"
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: 1..255 chars opaco; retenção >= 24h; escopo (client_id, tenant, método+path).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    AkanbanOrigin:
+      name: Akanban-Origin
+      in: header
+      description: System id do sincronizador; propagado em `akanbanorigin` (anti-loop).
+      schema:
+        type: string
+        pattern: ^[a-z][a-z0-9_-]{0,63}$
+  headers:
+    ETag:
+      description: ETag forte `"<version>"`.
+      schema:
+        type: string
+        pattern: ^"[0-9]+"$
+      example: '"3"'
+    Location:
+      description: URL do recurso criado.
+      schema:
+        type: string
+    RateLimit-Limit:
+      description: Requisições por janela.
+      schema:
+        type: integer
+    RateLimit-Remaining:
+      description: Restantes na janela.
+      schema:
+        type: integer
+    RateLimit-Reset:
+      description: Segundos até reset.
+      schema:
+        type: integer
+    Retry-After:
+      description: Segundos de espera.
+      schema:
+        type: integer
+        minimum: 0
+    X-Page-Limit:
+      description: Limite efetivo aplicado (após clamp).
+      schema:
+        type: integer
+    Akanban-Reordered-Columns:
+      description: "Só em servidor rank_stability=derived: ids de colunas (separados por vírgula) cujos irmãos mudaram de rank neste move, sem version++. Releia a listagem de cards dessas colunas (ou consuma `reorder`/`column.reordered`)."
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9._~-]{1,128}(,[A-Za-z0-9._~-]{1,128})?$
+      example: 0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0011,0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0012
+    Idempotent-Replayed:
+      description: "`true` quando a resposta é replay de Idempotency-Key."
+      schema:
+        const: "true"
+    WWW-Authenticate:
+      description: '`Bearer` (401) ou `Bearer error="insufficient_scope", scope="board:write"` (403).'
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Requisição malformada ou cursor inválido (`invalid-cursor`, `validation-error`).
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    Unauthenticated:
+      description: Sem token, malformado, expirado, alg inválido (`unauthenticated`). Inclui WWW-Authenticate.
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        WWW-Authenticate:
+          $ref: "#/components/headers/WWW-Authenticate"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    Forbidden:
+      description: "`insufficient-scope` ou `forbidden`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        WWW-Authenticate:
+          $ref: "#/components/headers/WWW-Authenticate"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    NotFound:
+      description: "`not-found`: inexistente, de outro tenant ou sem grant de board (anti-enumeração)."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    MethodNotAllowed:
+      description: "`method-not-allowed`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    Conflict:
+      description: "409. Slugs: `conflict` (unicidade etc.), `idempotency-in-progress` (com Retry-After), `column-not-empty` (DELETE de coluna com cards; use ?move_cards_to), `has-dependents` (DELETE de card com subcards ativos ou dependências; use ?cascade=true), `order-conflict` (move com position e Akanban-Expected-Order-Revision divergente; ext `current_order_revision`)."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+          examples:
+            column-not-empty:
+              value:
+                type: urn:akanban:problem:column-not-empty
+                title: Coluna não está vazia
+                status: 409
+                code: column-not-empty
+                detail: A coluna tem cards; mova-os antes ou use ?move_cards_to=<column_id>.
+            has-dependents:
+              value:
+                type: urn:akanban:problem:has-dependents
+                title: Card possui dependentes
+                status: 409
+                code: has-dependents
+                detail: O card tem subcards ativos ou outros cards dependem dele; use ?cascade=true.
+            order-conflict:
+              value:
+                type: urn:akanban:problem:order-conflict
+                title: Ordem da coluna mudou
+                status: 409
+                code: order-conflict
+                detail: Akanban-Expected-Order-Revision diverge da revisão atual; releia a coluna e reenvie.
+                current_order_revision: "3f2a9c1e7b4d85a06c1d2e3f40516273"
+    CursorExpired:
+      description: "`cursor-expired`: ressincronize do zero."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    VersionConflict:
+      description: "`version-conflict`; corpo traz `current`, header ETag traz a versão atual."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        ETag:
+          $ref: "#/components/headers/ETag"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    PayloadTooLarge:
+      description: "`payload-too-large`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    UnsupportedMediaType:
+      description: "`unsupported-media-type`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    Unprocessable:
+      description: "`validation-error`, `dependency-cycle`, `idempotency-key-reuse`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    PreconditionRequired:
+      description: "`precondition-required`: If-Match ausente."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    RateLimited:
+      description: "`rate-limited`; Retry-After obrigatório."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    InternalError:
+      description: "`internal`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    CapabilityUnsupported:
+      description: "`capability-unsupported`: capability não declarada."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+    Unavailable:
+      description: "`unavailable`."
+      headers:
+        RateLimit-Limit:
+          $ref: "#/components/headers/RateLimit-Limit"
+        RateLimit-Remaining:
+          $ref: "#/components/headers/RateLimit-Remaining"
+        RateLimit-Reset:
+          $ref: "#/components/headers/RateLimit-Reset"
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./schemas/problem.json
+  schemas:
+    WorkspacePage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/workspace.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    BoardPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/board.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    ColumnPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/column.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    CardPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/card.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    ChecklistPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/checklist.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    ChecklistItemPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/checklist-item.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    LabelPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/label.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    CustomFieldPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/custom-field.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    CommentPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/comment.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    AttachmentPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/attachment.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    DependencyPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/dependency.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    PrincipalPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/principal.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    WebhookSubscriptionPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/webhook-subscription.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore
+    WebhookDeliveryPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: ./schemas/webhook-delivery.json
+        next_cursor:
+          $ref: ./schemas/common.json#/$defs/NextCursor
+        has_more:
+          $ref: ./schemas/common.json#/$defs/HasMore

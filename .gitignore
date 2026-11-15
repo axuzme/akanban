@@ -1,0 +1,6 @@
+*.test
+*.out
+/bin/
+conformance/conf.local.json
+.env
+node_modules/

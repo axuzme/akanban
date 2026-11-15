@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/principal.json",
+  "title": "Principal",
+  "description": "Pessoa/bot como referência opaca. PII (e-mail, telefone) NÃO faz parte do núcleo. additionalProperties=false exceto `extensions`.",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "display_name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "kind": {
+      "enum": [
+        "user",
+        "bot",
+        "external"
+      ]
+    },
+    "display_name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    }
+  }
+}

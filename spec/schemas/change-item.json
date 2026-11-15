@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/change-item.json",
+  "title": "ChangeItem",
+  "description": "Item do feed /changes (ordem = seq). Para op=reorder, `version` é `null`; a idempotência do consumidor é por seq/order_revision, não por (resource,id,version).",
+  "type": "object",
+  "required": [
+    "seq",
+    "resource",
+    "id",
+    "op",
+    "version",
+    "at",
+    "origin",
+    "data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "resource": {
+      "$ref": "common.json#/$defs/ResourceName"
+    },
+    "id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "op": {
+      "enum": [
+        "upsert",
+        "delete",
+        "reorder"
+      ]
+    },
+    "version": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/Version" },
+        { "type": "null", "description": "Somente op=reorder (§7.7.2.8): a ordem nao altera a versao da coluna." }
+      ]
+    },
+    "at": {
+      "$ref": "common.json#/$defs/Timestamp"
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Akanban-Origin de quem escreveu."
+    },
+    "data": {
+      "type": "object",
+      "description": "upsert: representação completa; delete: {id, deleted_at}; reorder: {ordered_ids, order_revision?} (resource column)."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "reorder"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "properties": {
+          "resource": {
+            "const": "column"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "ordered_ids"
+            ],
+            "properties": {
+              "ordered_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.json#/$defs/Id"
+                },
+                "uniqueItems": true,
+                "description": "Ids dos cards da coluna na nova ordem COMPLETA."
+              },
+              "order_revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

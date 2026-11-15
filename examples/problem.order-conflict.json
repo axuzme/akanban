@@ -1,0 +1,10 @@
+{
+  "type": "urn:akanban:problem:order-conflict",
+  "title": "Ordem da coluna mudou",
+  "status": 409,
+  "detail": "Akanban-Expected-Order-Revision diverge da revisão atual; releia a coluna e reenvie.",
+  "instance": "/akanban/v1/cards/0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020/move",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "code": "order-conflict",
+  "current_order_revision": "3f2a9c1e7b4d85a06c1d2e3f40516273"
+}

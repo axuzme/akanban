@@ -1,0 +1,64 @@
+{
+  "protocol": "akanban",
+  "versions": [
+    "0.1.0"
+  ],
+  "implementation": {
+    "name": "example-crm-akanban-adapter",
+    "version": "0.1.0"
+  },
+  "base_path": "/akanban/v1",
+  "token_endpoint": "https://akanban.example.test/oauth/token",
+  "auth": [
+    "oauth2_client_credentials"
+  ],
+  "level": 2,
+  "capabilities": {
+    "write": true,
+    "columns": true,
+    "columns_mutable": true,
+    "checklists": true,
+    "labels": true,
+    "assignees": true,
+    "principals": true,
+    "dates": true,
+    "priority": true,
+    "dependencies": true,
+    "attachments": true,
+    "comments": true,
+    "subcards": true,
+    "custom_fields": {
+      "types": [
+        "text",
+        "number",
+        "select"
+      ]
+    },
+    "webhooks": false,
+    "sync": false,
+    "idempotency": true,
+    "etag": true,
+    "rank": "dense-integer",
+    "external_refs": false,
+    "workspaces_write": false,
+    "rank_stability": "derived",
+    "move_position": true,
+    "polling": true
+  },
+  "limits": {
+    "page_max": 200,
+    "title_max": 500,
+    "description_max": 100000,
+    "comment_max": 20000,
+    "checklist_item_max": 1000,
+    "max_subcard_depth": 5,
+    "max_body_bytes": 1048576,
+    "idempotency_retention_hours": 24,
+    "tombstone_retention_days": 30,
+    "webhook_max_subscriptions": 20,
+    "rate_limit": {
+      "requests_per_minute": 600
+    }
+  },
+  "event_types": []
+}

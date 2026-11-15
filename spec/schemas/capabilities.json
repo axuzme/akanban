@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/capabilities.json",
+  "title": "Capabilities",
+  "description": "Documento de GET /.well-known/akanban.",
+  "type": "object",
+  "required": [
+    "protocol",
+    "versions",
+    "implementation",
+    "base_path",
+    "level",
+    "capabilities",
+    "limits",
+    "event_types"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": "akanban"
+    },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^\\d+\\.\\d+\\.\\d+$"
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "base_path": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "token_endpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "auth": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "oauth2_client_credentials"
+        ]
+      }
+    },
+    "level": {
+      "enum": [
+        1,
+        2,
+        3
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "write",
+        "columns",
+        "checklists",
+        "labels",
+        "assignees",
+        "dates",
+        "priority",
+        "comments",
+        "attachments",
+        "dependencies",
+        "subcards",
+        "custom_fields",
+        "webhooks",
+        "sync",
+        "idempotency",
+        "etag",
+        "rank",
+        "external_refs",
+        "principals",
+        "workspaces_write",
+        "columns_mutable",
+        "move_position",
+        "polling"
+      ],
+      "properties": {
+        "workspaces_write": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "boolean"
+        },
+        "columns_mutable": {
+          "type": "boolean",
+          "description": "false = colunas read-only (POST/PATCH/DELETE/move de coluna → 501)."
+        },
+        "checklists": {
+          "type": "boolean"
+        },
+        "labels": {
+          "type": "boolean"
+        },
+        "assignees": {
+          "type": "boolean"
+        },
+        "principals": {
+          "type": "boolean"
+        },
+        "dates": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "boolean"
+        },
+        "dependencies": {
+          "type": "boolean"
+        },
+        "attachments": {
+          "type": "boolean"
+        },
+        "comments": {
+          "type": "boolean"
+        },
+        "subcards": {
+          "type": "boolean"
+        },
+        "custom_fields": {
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "types"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "types": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "number",
+                      "date",
+                      "checkbox",
+                      "url",
+                      "select",
+                      "multiselect",
+                      "user"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "webhooks": {
+          "type": "boolean"
+        },
+        "sync": {
+          "type": "boolean",
+          "description": "Feed /changes + reorder (L3). Polling por updated_since é a capability separada `polling`."
+        },
+        "idempotency": {
+          "type": "boolean"
+        },
+        "etag": {
+          "type": "boolean"
+        },
+        "rank": {
+          "enum": [
+            "fractional-index",
+            "dense-integer",
+            "none"
+          ],
+          "description": "dense-integer: a ferramenta ordena por inteiro denso e o adapter converte; o fio sempre carrega rank string e o cliente sempre move por POST .../move."
+        },
+        "external_refs": {
+          "type": "boolean"
+        },
+        "write": {
+          "type": "boolean"
+        },
+        "rank_stability": {
+          "enum": [
+            "stable",
+            "derived"
+          ],
+          "default": "stable",
+          "description": "stable: um move nunca altera o rank dos irmãos. derived (ordem monotônica reescrita, não necessariamente densa): um move PODE alterar rank dos irmãos da coluna DESTINO sem version++ deles (a origem fica com lacunas, sem toque); servidor MUST devolver Akanban-Reordered-Columns no move e, com sync, emitir reorder/column.reordered; clientes sem feed MUST reler a coluna após o move."
+        },
+        "move_position": {
+          "type": "boolean",
+          "description": "Aceita `position` (índice absoluto) em POST .../move."
+        },
+        "polling": {
+          "type": "boolean",
+          "description": "Listagens de boards, columns, cards e labels aceitam updated_since e include_deleted (sync por polling, sem feed). `sync` continua bool = feed+reorder (L3)."
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comment_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "checklist_item_max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_subcard_depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_body_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "idempotency_retention_hours": {
+          "type": "integer",
+          "minimum": 24
+        },
+        "tombstone_retention_days": {
+          "type": "integer",
+          "minimum": 7
+        },
+        "webhook_max_subscriptions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate_limit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requests_per_minute": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "event_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    }
+  }
+}

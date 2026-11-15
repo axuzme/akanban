@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/checklist-item-create.json",
+  "title": "ChecklistItemCreate",
+  "description": "Corpo de criação. Campos somente-leitura enviados → 422 validation-error (nunca ignorados).",
+  "type": "object",
+  "required": [
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "checklist_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "done": {
+      "type": "boolean",
+      "default": false
+    },
+    "assignee": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "due_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/DateOrTimestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/problem.json",
+  "title": "Problem",
+  "description": "RFC 9457 application/problem+json. Membros extras são permitidos por desenho (ex.: `current` em version-conflict); por isso additionalProperties=true.",
+  "type": "object",
+  "required": [
+    "type",
+    "title",
+    "status",
+    "code"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^urn:akanban:problem:[a-z0-9-]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 400,
+      "maximum": 599
+    },
+    "detail": {
+      "type": "string"
+    },
+    "instance": {
+      "type": "string"
+    },
+    "trace_id": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "validation-error",
+        "invalid-cursor",
+        "unauthenticated",
+        "insufficient-scope",
+        "forbidden",
+        "not-found",
+        "method-not-allowed",
+        "version-conflict",
+        "precondition-required",
+        "idempotency-key-reuse",
+        "idempotency-in-progress",
+        "conflict",
+        "dependency-cycle",
+        "payload-too-large",
+        "unsupported-media-type",
+        "rate-limited",
+        "cursor-expired",
+        "capability-unsupported",
+        "internal",
+        "unavailable",
+        "column-not-empty",
+        "has-dependents",
+        "order-conflict"
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pointer",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "pointer": {
+            "type": "string",
+            "description": "JSON Pointer (RFC 6901) no corpo."
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "current": {
+      "type": "object",
+      "description": "Somente em version-conflict: representação atual do recurso."
+    },
+    "current_order_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Só em order-conflict, onde é OBRIGATÓRIO (a conformance verifica): order_revision atual da coluna (string opaca)."
+    }
+  },
+  "examples": [
+    {
+      "type": "urn:akanban:problem:not-found",
+      "title": "Recurso não encontrado",
+      "status": 404,
+      "code": "not-found",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"
+    }
+  ]
+}

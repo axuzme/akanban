@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/changes-page.json",
+  "title": "ChangesPage",
+  "description": "Resposta de GET /workspaces/{wid}/changes.",
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "has_more",
+    "high_watermark"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "change-item.json"
+      }
+    },
+    "next_cursor": {
+      "$ref": "common.json#/$defs/NextCursor"
+    },
+    "has_more": {
+      "$ref": "common.json#/$defs/HasMore"
+    },
+    "high_watermark": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

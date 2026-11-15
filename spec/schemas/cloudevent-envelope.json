@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/cloudevent-envelope.json",
+  "title": "AkanbanCloudEvent",
+  "description": "CloudEvents 1.0 structured mode. Usa unevaluatedProperties=false (e não additionalProperties) para permitir refinamento por tipo via allOf; extensões akanban: akanbanorigin, akanbanworkspace, akanbanseq.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "datacontenttype",
+    "akanbanworkspace",
+    "akanbanseq",
+    "data"
+  ],
+  "unevaluatedProperties": false,
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Único e ESTÁVEL entre reentregas."
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^akanban\\.v1\\.[a-z_]+\\.[a-z]+$"
+    },
+    "time": {
+      "$ref": "common.json#/$defs/Timestamp"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "dataschema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "akanbanorigin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "akanbanworkspace": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "akanbanseq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "$ref": "event-data.json"
+    }
+  }
+}

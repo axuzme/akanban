@@ -1,0 +1,29 @@
+{
+  "specversion": "1.0",
+  "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0123",
+  "source": "https://akanban.example.test/akanban/v1/workspaces/0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+  "type": "akanban.v1.column.reordered",
+  "time": "2026-11-14T12:31:00Z",
+  "subject": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0012",
+  "datacontenttype": "application/json",
+  "akanbanorigin": "example-crm",
+  "akanbanworkspace": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+  "akanbanseq": 103,
+  "data": {
+    "resource": "column",
+    "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0012",
+    "version": 1,
+    "prior_version": 1,
+    "changed_fields": [
+      "order_revision"
+    ],
+    "board_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0002",
+    "snapshot": null,
+    "ordered_ids": [
+      "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+      "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0023",
+      "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0022"
+    ],
+    "order_revision": "8c1f0a52d9e34b7ea6f1203c4d5b6a79"
+  }
+}

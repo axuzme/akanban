@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/dependency-create.json",
+  "title": "DependencyCreate",
+  "description": "Corpo de criação. Campos somente-leitura enviados → 422 validation-error (nunca ignorados).",
+  "type": "object",
+  "required": [
+    "depends_on_card_id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "depends_on_card_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "type": {
+      "enum": [
+        "finish_to_start",
+        "start_to_start",
+        "finish_to_finish",
+        "start_to_finish"
+      ],
+      "default": "finish_to_start"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/webhook-delivery.json",
+  "title": "WebhookDelivery",
+  "description": "Estado de uma entrega (debug).",
+  "type": "object",
+  "required": [
+    "id",
+    "subscription_id",
+    "event_id",
+    "event_type",
+    "state",
+    "attempt",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "subscription_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "event_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "pending",
+        "delivered",
+        "retrying",
+        "dead"
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_status_code": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "last_error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "next_attempt_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "delivered_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp"
+    }
+  }
+}

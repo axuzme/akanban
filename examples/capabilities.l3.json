@@ -1,0 +1,103 @@
+{
+  "protocol": "akanban",
+  "versions": [
+    "0.1.0"
+  ],
+  "implementation": {
+    "name": "akanban-reference-server",
+    "version": "0.1.0"
+  },
+  "base_path": "/akanban/v1",
+  "token_endpoint": "https://akanban.example.test/oauth/token",
+  "auth": [
+    "oauth2_client_credentials"
+  ],
+  "level": 3,
+  "capabilities": {
+    "write": true,
+    "columns": true,
+    "columns_mutable": true,
+    "checklists": true,
+    "labels": true,
+    "assignees": true,
+    "principals": true,
+    "dates": true,
+    "priority": true,
+    "dependencies": true,
+    "attachments": true,
+    "comments": true,
+    "subcards": true,
+    "custom_fields": {
+      "types": [
+        "text",
+        "number",
+        "date",
+        "checkbox",
+        "url",
+        "select",
+        "multiselect",
+        "user"
+      ]
+    },
+    "webhooks": true,
+    "sync": true,
+    "idempotency": true,
+    "etag": true,
+    "rank": "fractional-index",
+    "external_refs": true,
+    "workspaces_write": true,
+    "rank_stability": "stable",
+    "move_position": true,
+    "polling": true
+  },
+  "limits": {
+    "page_max": 200,
+    "title_max": 500,
+    "description_max": 100000,
+    "comment_max": 20000,
+    "checklist_item_max": 1000,
+    "max_subcard_depth": 5,
+    "max_body_bytes": 1048576,
+    "idempotency_retention_hours": 24,
+    "tombstone_retention_days": 30,
+    "webhook_max_subscriptions": 20,
+    "rate_limit": {
+      "requests_per_minute": 600
+    }
+  },
+  "event_types": [
+    "akanban.v1.board.created",
+    "akanban.v1.board.updated",
+    "akanban.v1.board.deleted",
+    "akanban.v1.column.created",
+    "akanban.v1.column.updated",
+    "akanban.v1.column.deleted",
+    "akanban.v1.card.created",
+    "akanban.v1.card.updated",
+    "akanban.v1.card.deleted",
+    "akanban.v1.checklist.created",
+    "akanban.v1.checklist.updated",
+    "akanban.v1.checklist.deleted",
+    "akanban.v1.checklist_item.created",
+    "akanban.v1.checklist_item.updated",
+    "akanban.v1.checklist_item.deleted",
+    "akanban.v1.label.created",
+    "akanban.v1.label.updated",
+    "akanban.v1.label.deleted",
+    "akanban.v1.custom_field.created",
+    "akanban.v1.custom_field.updated",
+    "akanban.v1.custom_field.deleted",
+    "akanban.v1.comment.created",
+    "akanban.v1.comment.updated",
+    "akanban.v1.comment.deleted",
+    "akanban.v1.attachment.created",
+    "akanban.v1.attachment.updated",
+    "akanban.v1.attachment.deleted",
+    "akanban.v1.dependency.created",
+    "akanban.v1.dependency.updated",
+    "akanban.v1.dependency.deleted",
+    "akanban.v1.workspace.updated",
+    "akanban.v1.card.moved",
+    "akanban.v1.webhook.ping"
+  ]
+}

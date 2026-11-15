@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/custom-field.json",
+  "title": "CustomField",
+  "description": "Definição de campo customizado por board. additionalProperties=false (exceto dentro de `extensions`, que é aberto por desenho).",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "created_at",
+    "updated_at",
+    "board_id",
+    "name",
+    "type",
+    "rank"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "description": "Somente em tombstone.",
+      "readOnly": true
+    },
+    "board_id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "type": {
+      "enum": [
+        "text",
+        "number",
+        "date",
+        "checkbox",
+        "url",
+        "select",
+        "multiselect",
+        "user"
+      ]
+    },
+    "options": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "common.json#/$defs/Id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "color": {
+            "$ref": "common.json#/$defs/Color"
+          }
+        }
+      }
+    },
+    "rank": {
+      "$ref": "common.json#/$defs/Rank",
+      "readOnly": true
+    }
+  }
+}

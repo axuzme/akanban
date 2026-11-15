@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/card.json",
+  "title": "Card",
+  "description": "Cartão (tarefa). `rank` e `completed_at` são do servidor; mover via POST /cards/{id}/move. additionalProperties=false (exceto dentro de `extensions`, que é aberto por desenho).",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "created_at",
+    "updated_at",
+    "board_id",
+    "column_id",
+    "title",
+    "rank",
+    "priority",
+    "all_day",
+    "description_format"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "description": "Somente em tombstone.",
+      "readOnly": true
+    },
+    "board_id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "column_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "parent_card_id": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Máximo efetivo = limits.title_max."
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100000,
+      "description": "Máximo efetivo = limits.description_max."
+    },
+    "description_format": {
+      "$ref": "common.json#/$defs/TextFormat",
+      "default": "markdown"
+    },
+    "rank": {
+      "$ref": "common.json#/$defs/Rank",
+      "readOnly": true
+    },
+    "priority": {
+      "$ref": "common.json#/$defs/Priority",
+      "default": "normal"
+    },
+    "start_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/DateOrTimestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "due_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/DateOrTimestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "all_day": {
+      "type": "boolean",
+      "default": false
+    },
+    "completed_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "readOnly": true
+    },
+    "assignees": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "common.json#/$defs/PrincipalRef"
+      }
+    },
+    "label_ids": {
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.json#/$defs/Id"
+      }
+    },
+    "custom_fields": {
+      "type": "object",
+      "description": "Mapa {custom_field_id: valor tipado}; null limpa.",
+      "propertyNames": {
+        "$ref": "common.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "created_by": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    }
+  }
+}

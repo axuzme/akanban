@@ -1,0 +1,16 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "token_endpoint": "",
+  "clients": {
+    "rw": { "client_id": "akconf-rw", "client_secret": "troque-me" },
+    "ro": { "client_id": "akconf-ro", "client_secret": "troque-me" },
+    "other_tenant": { "client_id": "akconf-other", "client_secret": "troque-me" },
+    "no_grant": { "client_id": "akconf-nogrant", "client_secret": "troque-me" }
+  },
+  "static_tokens": {},
+  "webhook_receiver": { "listen": "127.0.0.1:0", "public_url": "" },
+  "workspace_id": "",
+  "read_board_id": "",
+  "expired_token": "",
+  "expired_changes_cursor": ""
+}

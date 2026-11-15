@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/common.json",
+  "title": "Definições comuns do akanban",
+  "description": "Tipos reutilizados pelos demais schemas. Não descreve um recurso.",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._~-]+$",
+      "description": "Id opaco, imutável, gerado pelo servidor.",
+      "examples": [
+        "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b1c77"
+      ]
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 em UTC (sufixo Z).",
+      "pattern": "Z$",
+      "examples": [
+        "2026-11-14T12:00:00Z"
+      ]
+    },
+    "DateOrTimestamp": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "string",
+          "format": "date"
+        }
+      ],
+      "description": "RFC 3339 UTC; `YYYY-MM-DD` quando all_day=true."
+    },
+    "Version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Incrementa a cada mudança; ETag forte = \"<version>\"."
+    },
+    "Rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[0-9A-Za-z]+$",
+      "description": "Fractional index base62 (0-9A-Za-z), ordenação bytewise; nunca termina em \"0\". Somente leitura para o cliente: mover via POST .../move.",
+      "examples": [
+        "a0",
+        "a0V"
+      ]
+    },
+    "Extensions": {
+      "type": "object",
+      "description": "Chaves são namespaces reverse-DNS (ex.: x-vendor.foo) ou prefixo x-. Desconhecidas MUST ser preservadas ou ignoradas, nunca erro.",
+      "propertyNames": {
+        "pattern": "^(x-[A-Za-z0-9._-]+|[a-z0-9]+(\\.[a-z0-9-]+)+)$"
+      },
+      "additionalProperties": true
+    },
+    "ExternalRef": {
+      "type": "object",
+      "required": [
+        "system",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "system": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "description": "Identificador estável da ferramenta, minúsculo."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "ExternalRefs": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/ExternalRef"
+      }
+    },
+    "PrincipalRef": {
+      "type": "object",
+      "required": [
+        "principal_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "principal_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "Color": {
+      "type": "string",
+      "description": "Token da paleta fechada ou #RRGGBB.",
+      "pattern": "^(#[0-9A-Fa-f]{6}|red|orange|yellow|green|teal|blue|purple|pink|gray)$"
+    },
+    "Priority": {
+      "enum": [
+        "none",
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "Category": {
+      "enum": [
+        "todo",
+        "doing",
+        "done",
+        "cancelled"
+      ]
+    },
+    "TextFormat": {
+      "enum": [
+        "plain",
+        "markdown"
+      ]
+    },
+    "NextCursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Cursor opaco da próxima página; null no fim."
+    },
+    "HasMore": {
+      "type": "boolean"
+    },
+    "ResourceName": {
+      "enum": [
+        "workspace",
+        "board",
+        "column",
+        "card",
+        "checklist",
+        "checklist_item",
+        "label",
+        "custom_field",
+        "comment",
+        "attachment",
+        "dependency"
+      ]
+    }
+  }
+}

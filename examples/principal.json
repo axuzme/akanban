@@ -1,0 +1,12 @@
+{
+  "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090",
+  "kind": "user",
+  "display_name": "Ana Teste",
+  "external_refs": [
+    {
+      "system": "example-crm",
+      "id": "u_7"
+    }
+  ],
+  "extensions": {}
+}

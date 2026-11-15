@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/webhook-subscription-create.json",
+  "title": "WebhookSubscriptionCreate",
+  "type": "object",
+  "required": [
+    "url",
+    "event_types"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "url": {
+      "$ref": "webhook-subscription.json#/properties/url"
+    },
+    "event_types": {
+      "$ref": "webhook-subscription.json#/properties/event_types"
+    },
+    "board_ids": {
+      "$ref": "webhook-subscription.json#/properties/board_ids"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    }
+  }
+}

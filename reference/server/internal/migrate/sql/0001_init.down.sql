@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS deliveries;
+DROP TABLE IF EXISTS webhook_subscriptions;
+DROP TABLE IF EXISTS idempotency;
+DROP TABLE IF EXISTS ext_refs;
+DROP TABLE IF EXISTS resources;
+DROP TABLE IF EXISTS principals;
+DROP TABLE IF EXISTS workspace_seq;
+DROP TABLE IF EXISTS workspace_access;
+DROP TABLE IF EXISTS client_grants;
+DROP TABLE IF EXISTS clients;

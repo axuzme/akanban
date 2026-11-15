@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/comment-create.json",
+  "title": "CommentCreate",
+  "description": "Corpo de criação. Campos somente-leitura enviados → 422 validation-error (nunca ignorados).",
+  "type": "object",
+  "required": [
+    "body"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "body_format": {
+      "$ref": "common.json#/$defs/TextFormat",
+      "default": "markdown"
+    }
+  }
+}

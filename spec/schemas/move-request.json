@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/move-request.json",
+  "title": "MoveRequest",
+  "description": "Corpo de POST .../move. EXATAMENTE UM (ou nenhum = fim da coluna/lista) entre before_id, after_id e position (int >= 0, índice 0-based na coluna destino já sem o item; position >= n = fim; exige capability move_position). column_id só em card; checklist_id só em item.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "before_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "after_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "column_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "checklist_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "before_id",
+          "after_id"
+        ],
+        "properties": {
+          "before_id": true,
+          "after_id": true
+        }
+      },
+      {
+        "required": [
+          "before_id",
+          "position"
+        ],
+        "properties": {
+          "before_id": true,
+          "position": true
+        }
+      },
+      {
+        "required": [
+          "after_id",
+          "position"
+        ],
+        "properties": {
+          "after_id": true,
+          "position": true
+        }
+      }
+    ]
+  }
+}

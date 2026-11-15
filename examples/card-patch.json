@@ -1,0 +1,9 @@
+{
+  "title": "Título novo",
+  "due_at": null,
+  "extensions": {
+    "x-vendor.foo": {
+      "x": 1
+    }
+  }
+}

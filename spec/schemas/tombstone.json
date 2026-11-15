@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/tombstone.json",
+  "title": "Tombstone",
+  "description": "Forma de item deletado em listagens com include_deleted=true (conteúdo apagado).",
+  "type": "object",
+  "required": [
+    "id",
+    "deleted_at",
+    "version",
+    "resource"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp"
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version"
+    },
+    "resource": {
+      "$ref": "common.json#/$defs/ResourceName"
+    }
+  }
+}

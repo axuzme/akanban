@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/label-create.json",
+  "title": "LabelCreate",
+  "description": "Corpo de criação. Campos somente-leitura enviados → 422 validation-error (nunca ignorados).",
+  "type": "object",
+  "required": [
+    "name",
+    "color"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "color": {
+      "$ref": "common.json#/$defs/Color"
+    }
+  }
+}

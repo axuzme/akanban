@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/page.json",
+  "title": "Page",
+  "description": "Envelope genérico de paginação keyset. No OpenAPI cada listagem tem uma Page tipada com o mesmo formato.",
+  "type": "object",
+  "required": [
+    "items",
+    "next_cursor",
+    "has_more"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {}
+    },
+    "next_cursor": {
+      "$ref": "common.json#/$defs/NextCursor"
+    },
+    "has_more": {
+      "$ref": "common.json#/$defs/HasMore"
+    }
+  }
+}

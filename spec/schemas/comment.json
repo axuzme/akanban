@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/comment.json",
+  "title": "Comment",
+  "description": "Comentário de card. additionalProperties=false (exceto dentro de `extensions`, que é aberto por desenho).",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "created_at",
+    "updated_at",
+    "card_id",
+    "author",
+    "body",
+    "body_format"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "description": "Somente em tombstone.",
+      "readOnly": true
+    },
+    "card_id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "author": {
+      "$ref": "common.json#/$defs/PrincipalRef",
+      "readOnly": true
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000
+    },
+    "body_format": {
+      "$ref": "common.json#/$defs/TextFormat",
+      "default": "markdown"
+    },
+    "edited_at": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "readOnly": true
+    }
+  }
+}

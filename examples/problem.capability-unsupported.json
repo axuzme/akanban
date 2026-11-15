@@ -1,0 +1,9 @@
+{
+  "type": "urn:akanban:problem:capability-unsupported",
+  "title": "Capability não declarada: checklists",
+  "status": 501,
+  "detail": "Capability não declarada: checklists.",
+  "instance": "/akanban/v1/cards/0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0020",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "code": "capability-unsupported"
+}

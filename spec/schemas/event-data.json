@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/event-data.json",
+  "title": "EventData",
+  "description": "CloudEvent.data. snapshot=null em *.deleted.",
+  "type": "object",
+  "required": [
+    "resource",
+    "id",
+    "version",
+    "prior_version",
+    "changed_fields",
+    "board_id",
+    "snapshot"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "resource": {
+      "$ref": "common.json#/$defs/ResourceName"
+    },
+    "id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version"
+    },
+    "prior_version": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Version"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changed_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "board_id": {
+      "oneOf": [
+        {
+          "$ref": "common.json#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "snapshot": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "from_column_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "to_column_id": {
+      "$ref": "common.json#/$defs/Id"
+    },
+    "ordered_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.json#/$defs/Id"
+      },
+      "uniqueItems": true,
+      "description": "Só em column.reordered: ids dos cards na nova ordem completa."
+    },
+    "order_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Só em column.reordered. String opaca."
+    }
+  }
+}

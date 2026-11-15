@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/column.json",
+  "title": "Column",
+  "description": "Coluna (status) de um board. additionalProperties=false (exceto dentro de `extensions`, que é aberto por desenho).",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "created_at",
+    "updated_at",
+    "board_id",
+    "name",
+    "rank",
+    "category",
+    "implicit",
+    "is_terminal",
+    "order_revision"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "version": {
+      "$ref": "common.json#/$defs/Version",
+      "readOnly": true
+    },
+    "created_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "updated_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "readOnly": true
+    },
+    "external_refs": {
+      "$ref": "common.json#/$defs/ExternalRefs"
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    },
+    "deleted_at": {
+      "$ref": "common.json#/$defs/Timestamp",
+      "description": "Somente em tombstone.",
+      "readOnly": true
+    },
+    "board_id": {
+      "$ref": "common.json#/$defs/Id",
+      "readOnly": true
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "rank": {
+      "$ref": "common.json#/$defs/Rank",
+      "readOnly": true
+    },
+    "category": {
+      "$ref": "common.json#/$defs/Category"
+    },
+    "color": {
+      "$ref": "common.json#/$defs/Color"
+    },
+    "wip_limit": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "implicit": {
+      "type": "boolean",
+      "default": false,
+      "readOnly": true
+    },
+    "is_terminal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Coluna 'fechada': cards nela são considerados encerrados, independente de category (pode haver terminal com category done ou cancelled)."
+    },
+    "role": {
+      "enum": [
+        "backlog",
+        "in_progress",
+        "review",
+        "done",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Papel informativo ('padrão') da coluna; NÃO substitui category. null = sem papel."
+    },
+    "order_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "readOnly": true,
+      "description": "String OPACA: MUST mudar quando a pertença ou a ordem dos cards da coluna mudam e MUST ser a mesma se nada mudou. Forma recomendada: sha256 truncado (16 bytes, hex) da lista ordenada de ids vivos, recalculado na leitura; contador (string do número) também é válido. Consumidores NÃO podem assumir monotonia. Usado em Akanban-Expected-Order-Revision (move com position)."
+    }
+  }
+}

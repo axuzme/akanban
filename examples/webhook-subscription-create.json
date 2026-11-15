@@ -1,0 +1,6 @@
+{
+  "url": "https://receptor.example.test/hooks/akanban",
+  "event_types": [
+    "*"
+  ]
+}

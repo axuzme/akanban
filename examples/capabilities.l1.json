@@ -1,0 +1,58 @@
+{
+  "protocol": "akanban",
+  "versions": [
+    "0.1.0"
+  ],
+  "implementation": {
+    "name": "akanban-reference-server",
+    "version": "0.1.0"
+  },
+  "base_path": "/akanban/v1",
+  "token_endpoint": "https://akanban.example.test/oauth/token",
+  "auth": [
+    "oauth2_client_credentials"
+  ],
+  "level": 1,
+  "capabilities": {
+    "write": false,
+    "columns": true,
+    "columns_mutable": false,
+    "checklists": true,
+    "labels": false,
+    "assignees": false,
+    "principals": false,
+    "dates": true,
+    "priority": false,
+    "dependencies": false,
+    "attachments": false,
+    "comments": false,
+    "subcards": false,
+    "custom_fields": false,
+    "webhooks": false,
+    "sync": false,
+    "idempotency": false,
+    "etag": false,
+    "rank": "fractional-index",
+    "external_refs": false,
+    "workspaces_write": false,
+    "rank_stability": "stable",
+    "move_position": false,
+    "polling": false
+  },
+  "limits": {
+    "page_max": 200,
+    "title_max": 500,
+    "description_max": 100000,
+    "comment_max": 20000,
+    "checklist_item_max": 1000,
+    "max_subcard_depth": 5,
+    "max_body_bytes": 1048576,
+    "idempotency_retention_hours": 24,
+    "tombstone_retention_days": 30,
+    "webhook_max_subscriptions": 20,
+    "rate_limit": {
+      "requests_per_minute": 600
+    }
+  },
+  "event_types": []
+}

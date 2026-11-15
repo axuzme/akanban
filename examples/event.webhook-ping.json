@@ -1,0 +1,21 @@
+{
+  "specversion": "1.0",
+  "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0124",
+  "source": "https://akanban.example.test/akanban/v1/workspaces/0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+  "type": "akanban.v1.webhook.ping",
+  "time": "2026-11-14T12:30:00Z",
+  "subject": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+  "datacontenttype": "application/json",
+  "akanbanorigin": null,
+  "akanbanworkspace": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+  "akanbanseq": 0,
+  "data": {
+    "resource": "workspace",
+    "id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0001",
+    "version": 1,
+    "prior_version": null,
+    "changed_fields": [],
+    "board_id": null,
+    "snapshot": null
+  }
+}

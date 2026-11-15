@@ -1,0 +1,891 @@
+asyncapi: 3.0.0
+info:
+  title: akanban — Webhooks
+  version: 0.1.0
+  description: "Eventos CloudEvents 1.0 (structured mode) entregues por HTTP POST ao receptor, at-least-once via outbox. Receptor MUST: verificar Akanban-Signature em tempo constante, rejeitar |now - t| > 300s, deduplicar por Akanban-Event-Id (>= 24h), responder 2xx em < 10s. Ordem não garantida: use akanbanseq/version. Retry: 1s, 5s, 30s, 2m, 10m, 1h, 6h; máx. 12 tentativas / 24h, depois DLQ (`state=dead`). Pausa após 20 falhas consecutivas."
+  license:
+    name: MIT-0
+defaultContentType: application/cloudevents+json
+channels:
+  webhookReceiver:
+    address: "{receiver_path}"
+    title: Endpoint do receptor
+    description: URL configurada em `webhook-subscriptions.url`. O path é do receptor.
+    parameters:
+      receiver_path:
+        description: Path no receptor (opaco para o protocolo).
+    messages:
+      BoardCreated:
+        $ref: "#/components/messages/BoardCreated"
+      BoardUpdated:
+        $ref: "#/components/messages/BoardUpdated"
+      BoardDeleted:
+        $ref: "#/components/messages/BoardDeleted"
+      ColumnCreated:
+        $ref: "#/components/messages/ColumnCreated"
+      ColumnUpdated:
+        $ref: "#/components/messages/ColumnUpdated"
+      ColumnDeleted:
+        $ref: "#/components/messages/ColumnDeleted"
+      CardCreated:
+        $ref: "#/components/messages/CardCreated"
+      CardUpdated:
+        $ref: "#/components/messages/CardUpdated"
+      CardDeleted:
+        $ref: "#/components/messages/CardDeleted"
+      ChecklistCreated:
+        $ref: "#/components/messages/ChecklistCreated"
+      ChecklistUpdated:
+        $ref: "#/components/messages/ChecklistUpdated"
+      ChecklistDeleted:
+        $ref: "#/components/messages/ChecklistDeleted"
+      ChecklistItemCreated:
+        $ref: "#/components/messages/ChecklistItemCreated"
+      ChecklistItemUpdated:
+        $ref: "#/components/messages/ChecklistItemUpdated"
+      ChecklistItemDeleted:
+        $ref: "#/components/messages/ChecklistItemDeleted"
+      LabelCreated:
+        $ref: "#/components/messages/LabelCreated"
+      LabelUpdated:
+        $ref: "#/components/messages/LabelUpdated"
+      LabelDeleted:
+        $ref: "#/components/messages/LabelDeleted"
+      CustomFieldCreated:
+        $ref: "#/components/messages/CustomFieldCreated"
+      CustomFieldUpdated:
+        $ref: "#/components/messages/CustomFieldUpdated"
+      CustomFieldDeleted:
+        $ref: "#/components/messages/CustomFieldDeleted"
+      CommentCreated:
+        $ref: "#/components/messages/CommentCreated"
+      CommentUpdated:
+        $ref: "#/components/messages/CommentUpdated"
+      CommentDeleted:
+        $ref: "#/components/messages/CommentDeleted"
+      AttachmentCreated:
+        $ref: "#/components/messages/AttachmentCreated"
+      AttachmentUpdated:
+        $ref: "#/components/messages/AttachmentUpdated"
+      AttachmentDeleted:
+        $ref: "#/components/messages/AttachmentDeleted"
+      DependencyCreated:
+        $ref: "#/components/messages/DependencyCreated"
+      DependencyUpdated:
+        $ref: "#/components/messages/DependencyUpdated"
+      DependencyDeleted:
+        $ref: "#/components/messages/DependencyDeleted"
+      WorkspaceUpdated:
+        $ref: "#/components/messages/WorkspaceUpdated"
+      CardMoved:
+        $ref: "#/components/messages/CardMoved"
+      ColumnReordered:
+        $ref: "#/components/messages/ColumnReordered"
+      WebhookPing:
+        $ref: "#/components/messages/WebhookPing"
+operations:
+  receiveBoardEvent:
+    action: receive
+    title: Recebe evento do akanban
+    summary: O receptor expõe o endpoint; o servidor akanban é o emissor (POST).
+    channel:
+      $ref: "#/channels/webhookReceiver"
+    messages:
+      - $ref: "#/channels/webhookReceiver/messages/BoardCreated"
+      - $ref: "#/channels/webhookReceiver/messages/BoardUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/BoardDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/ColumnCreated"
+      - $ref: "#/channels/webhookReceiver/messages/ColumnUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/ColumnDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/CardCreated"
+      - $ref: "#/channels/webhookReceiver/messages/CardUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/CardDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistCreated"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistItemCreated"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistItemUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/ChecklistItemDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/LabelCreated"
+      - $ref: "#/channels/webhookReceiver/messages/LabelUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/LabelDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/CustomFieldCreated"
+      - $ref: "#/channels/webhookReceiver/messages/CustomFieldUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/CustomFieldDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/CommentCreated"
+      - $ref: "#/channels/webhookReceiver/messages/CommentUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/CommentDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/AttachmentCreated"
+      - $ref: "#/channels/webhookReceiver/messages/AttachmentUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/AttachmentDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/DependencyCreated"
+      - $ref: "#/channels/webhookReceiver/messages/DependencyUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/DependencyDeleted"
+      - $ref: "#/channels/webhookReceiver/messages/WorkspaceUpdated"
+      - $ref: "#/channels/webhookReceiver/messages/CardMoved"
+      - $ref: "#/channels/webhookReceiver/messages/ColumnReordered"
+      - $ref: "#/channels/webhookReceiver/messages/WebhookPing"
+components:
+  messages:
+    BoardCreated:
+      name: akanban.v1.board.created
+      title: akanban.v1.board.created
+      summary: Evento board.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.board.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: board
+                  snapshot:
+                    $ref: ./schemas/board.json
+    BoardUpdated:
+      name: akanban.v1.board.updated
+      title: akanban.v1.board.updated
+      summary: Evento board.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.board.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: board
+                  snapshot:
+                    $ref: ./schemas/board.json
+    BoardDeleted:
+      name: akanban.v1.board.deleted
+      title: akanban.v1.board.deleted
+      summary: Evento board.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.board.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: board
+                  snapshot:
+                    type: "null"
+    ColumnCreated:
+      name: akanban.v1.column.created
+      title: akanban.v1.column.created
+      summary: Evento column.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.column.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: column
+                  snapshot:
+                    $ref: ./schemas/column.json
+    ColumnUpdated:
+      name: akanban.v1.column.updated
+      title: akanban.v1.column.updated
+      summary: Evento column.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.column.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: column
+                  snapshot:
+                    $ref: ./schemas/column.json
+    ColumnDeleted:
+      name: akanban.v1.column.deleted
+      title: akanban.v1.column.deleted
+      summary: Evento column.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.column.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: column
+                  snapshot:
+                    type: "null"
+    CardCreated:
+      name: akanban.v1.card.created
+      title: akanban.v1.card.created
+      summary: Evento card.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.card.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: card
+                  snapshot:
+                    $ref: ./schemas/card.json
+    CardUpdated:
+      name: akanban.v1.card.updated
+      title: akanban.v1.card.updated
+      summary: Evento card.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.card.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: card
+                  snapshot:
+                    $ref: ./schemas/card.json
+    CardDeleted:
+      name: akanban.v1.card.deleted
+      title: akanban.v1.card.deleted
+      summary: Evento card.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.card.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: card
+                  snapshot:
+                    type: "null"
+    ChecklistCreated:
+      name: akanban.v1.checklist.created
+      title: akanban.v1.checklist.created
+      summary: Evento checklist.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist
+                  snapshot:
+                    $ref: ./schemas/checklist.json
+    ChecklistUpdated:
+      name: akanban.v1.checklist.updated
+      title: akanban.v1.checklist.updated
+      summary: Evento checklist.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist
+                  snapshot:
+                    $ref: ./schemas/checklist.json
+    ChecklistDeleted:
+      name: akanban.v1.checklist.deleted
+      title: akanban.v1.checklist.deleted
+      summary: Evento checklist.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist
+                  snapshot:
+                    type: "null"
+    ChecklistItemCreated:
+      name: akanban.v1.checklist_item.created
+      title: akanban.v1.checklist_item.created
+      summary: Evento checklist_item.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist_item.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist_item
+                  snapshot:
+                    $ref: ./schemas/checklist-item.json
+    ChecklistItemUpdated:
+      name: akanban.v1.checklist_item.updated
+      title: akanban.v1.checklist_item.updated
+      summary: Evento checklist_item.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist_item.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist_item
+                  snapshot:
+                    $ref: ./schemas/checklist-item.json
+    ChecklistItemDeleted:
+      name: akanban.v1.checklist_item.deleted
+      title: akanban.v1.checklist_item.deleted
+      summary: Evento checklist_item.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.checklist_item.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: checklist_item
+                  snapshot:
+                    type: "null"
+    LabelCreated:
+      name: akanban.v1.label.created
+      title: akanban.v1.label.created
+      summary: Evento label.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.label.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: label
+                  snapshot:
+                    $ref: ./schemas/label.json
+    LabelUpdated:
+      name: akanban.v1.label.updated
+      title: akanban.v1.label.updated
+      summary: Evento label.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.label.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: label
+                  snapshot:
+                    $ref: ./schemas/label.json
+    LabelDeleted:
+      name: akanban.v1.label.deleted
+      title: akanban.v1.label.deleted
+      summary: Evento label.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.label.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: label
+                  snapshot:
+                    type: "null"
+    CustomFieldCreated:
+      name: akanban.v1.custom_field.created
+      title: akanban.v1.custom_field.created
+      summary: Evento custom_field.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.custom_field.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: custom_field
+                  snapshot:
+                    $ref: ./schemas/custom-field.json
+    CustomFieldUpdated:
+      name: akanban.v1.custom_field.updated
+      title: akanban.v1.custom_field.updated
+      summary: Evento custom_field.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.custom_field.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: custom_field
+                  snapshot:
+                    $ref: ./schemas/custom-field.json
+    CustomFieldDeleted:
+      name: akanban.v1.custom_field.deleted
+      title: akanban.v1.custom_field.deleted
+      summary: Evento custom_field.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.custom_field.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: custom_field
+                  snapshot:
+                    type: "null"
+    CommentCreated:
+      name: akanban.v1.comment.created
+      title: akanban.v1.comment.created
+      summary: Evento comment.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.comment.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: comment
+                  snapshot:
+                    $ref: ./schemas/comment.json
+    CommentUpdated:
+      name: akanban.v1.comment.updated
+      title: akanban.v1.comment.updated
+      summary: Evento comment.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.comment.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: comment
+                  snapshot:
+                    $ref: ./schemas/comment.json
+    CommentDeleted:
+      name: akanban.v1.comment.deleted
+      title: akanban.v1.comment.deleted
+      summary: Evento comment.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.comment.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: comment
+                  snapshot:
+                    type: "null"
+    AttachmentCreated:
+      name: akanban.v1.attachment.created
+      title: akanban.v1.attachment.created
+      summary: Evento attachment.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.attachment.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: attachment
+                  snapshot:
+                    $ref: ./schemas/attachment.json
+    AttachmentUpdated:
+      name: akanban.v1.attachment.updated
+      title: akanban.v1.attachment.updated
+      summary: Evento attachment.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.attachment.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: attachment
+                  snapshot:
+                    $ref: ./schemas/attachment.json
+    AttachmentDeleted:
+      name: akanban.v1.attachment.deleted
+      title: akanban.v1.attachment.deleted
+      summary: Evento attachment.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.attachment.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: attachment
+                  snapshot:
+                    type: "null"
+    DependencyCreated:
+      name: akanban.v1.dependency.created
+      title: akanban.v1.dependency.created
+      summary: Evento dependency.created
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.dependency.created
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: dependency
+                  snapshot:
+                    $ref: ./schemas/dependency.json
+    DependencyUpdated:
+      name: akanban.v1.dependency.updated
+      title: akanban.v1.dependency.updated
+      summary: Evento dependency.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.dependency.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: dependency
+                  snapshot:
+                    $ref: ./schemas/dependency.json
+    DependencyDeleted:
+      name: akanban.v1.dependency.deleted
+      title: akanban.v1.dependency.deleted
+      summary: Evento dependency.deleted
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.dependency.deleted
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: dependency
+                  snapshot:
+                    type: "null"
+    WorkspaceUpdated:
+      name: akanban.v1.workspace.updated
+      title: akanban.v1.workspace.updated
+      summary: Evento workspace.updated
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.workspace.updated
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: workspace
+                  snapshot:
+                    $ref: ./schemas/workspace.json
+    CardMoved:
+      name: akanban.v1.card.moved
+      title: akanban.v1.card.moved
+      summary: Evento card.moved
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.card.moved
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: card
+                  snapshot:
+                    $ref: ./schemas/card.json
+                  from_column_id:
+                    $ref: ./schemas/common.json#/$defs/Id
+                  to_column_id:
+                    $ref: ./schemas/common.json#/$defs/Id
+                required:
+                  - from_column_id
+                  - to_column_id
+    ColumnReordered:
+      name: akanban.v1.column.reordered
+      title: akanban.v1.column.reordered
+      summary: Evento column.reordered (só servidores rank_stability=derived com sync).
+      description: Emitido quando um move reescreve a ordem dos irmãos numa coluna (ordem derivada). `data.ordered_ids` traz os ids dos cards na nova ordem COMPLETA; consumidores substituem a ordem local. Equivalente ao item de feed op=reorder. column.version não muda; use order_revision/akanbanseq para idempotência. snapshot é null.
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.column.reordered
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: column
+                  snapshot:
+                    type: "null"
+                  ordered_ids:
+                    type: array
+                    items:
+                      $ref: ./schemas/common.json#/$defs/Id
+                  order_revision:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+                required:
+                  - ordered_ids
+                  - order_revision
+    WebhookPing:
+      name: akanban.v1.webhook.ping
+      title: akanban.v1.webhook.ping
+      summary: Teste de conectividade enviado por POST /webhook-subscriptions/{id}/ping.
+      contentType: application/cloudevents+json
+      traits:
+        - $ref: "#/components/messageTraits/akanbanWebhookHeaders"
+      payload:
+        allOf:
+          - $ref: ./schemas/cloudevent-envelope.json
+          - type: object
+            properties:
+              type:
+                const: akanban.v1.webhook.ping
+              data:
+                type: object
+                properties:
+                  resource:
+                    const: workspace
+                  snapshot:
+                    type: "null"
+  messageTraits:
+    akanbanWebhookHeaders:
+      headers:
+        type: object
+        required:
+          - content-type
+          - akanban-signature
+          - akanban-delivery-id
+          - akanban-event-id
+          - akanban-attempt
+        properties:
+          content-type:
+            const: application/cloudevents+json
+          akanban-signature:
+            type: string
+            pattern: ^t=[0-9]+(,v1=[0-9a-f]{64})+$
+            description: t=<unix_seconds>,v1=<hex>[,v1=<hex>]; v1 = hex(HMAC-SHA256(secret, t + "." + raw_body)). Várias v1 durante a rotação de segredo.
+          akanban-delivery-id:
+            type: string
+            description: Único por tentativa.
+          akanban-event-id:
+            type: string
+            description: Igual ao CloudEvent id; estável entre reentregas.
+          akanban-attempt:
+            type: string
+            pattern: ^[1-9][0-9]*$
+            description: 1..N (inteiro em texto, pois é header HTTP).
+          user-agent:
+            const: akanban-webhook/1

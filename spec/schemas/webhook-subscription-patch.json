@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akanban.dev/schemas/v1/webhook-subscription-patch.json",
+  "title": "WebhookSubscriptionPatch",
+  "type": "object",
+  "minProperties": 1,
+  "additionalProperties": false,
+  "properties": {
+    "url": {
+      "$ref": "webhook-subscription.json#/properties/url"
+    },
+    "event_types": {
+      "$ref": "webhook-subscription.json#/properties/event_types"
+    },
+    "board_ids": {
+      "$ref": "webhook-subscription.json#/properties/board_ids"
+    },
+    "state": {
+      "enum": [
+        "active",
+        "paused",
+        "disabled"
+      ]
+    },
+    "extensions": {
+      "$ref": "common.json#/$defs/Extensions"
+    }
+  }
+}

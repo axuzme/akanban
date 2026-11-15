@@ -1,0 +1,258 @@
+{
+  "description": "Vetores de assinatura de webhook do akanban. v1 = hex(HMAC-SHA256(secret, t + \".\" + raw_body)); aceitar se existir ALGUMA v1 que case (comparação em tempo constante) e |now - t| <= tolerance_seconds. Segredos e dados são fictícios.",
+  "algorithm": "HMAC-SHA256",
+  "header_format": "t=<unix_seconds>,v1=<hex>[,v1=<hex>]",
+  "reasons": [
+    "ok",
+    "timestamp_out_of_tolerance",
+    "signature_mismatch",
+    "malformed_header"
+  ],
+  "precedence": "malformed_header > timestamp_out_of_tolerance > signature_mismatch",
+  "secrets": {
+    "current": "whsec_test_0123456789abcdef0123456789abcdef",
+    "previous": "whsec_test_old_fedcba9876543210fedcba98765432"
+  },
+  "vectors": [
+    {
+      "name": "valid",
+      "description": "Assinatura correta, relógio dentro da tolerância.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "valid_at_tolerance_boundary",
+      "description": "|now - t| == 300 ainda é aceito (rejeita apenas > 300).",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121900,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "valid_clock_slightly_behind",
+      "description": "now anterior a t em 299s (relógio do receptor atrasado) é aceito.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121301,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "clock_too_late",
+      "description": "Replay: now - t = 301 > 300.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121901,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "timestamp_out_of_tolerance"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "clock_too_early",
+      "description": "t no futuro: t - now = 301 > 300.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121299,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "timestamp_out_of_tolerance"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "tampered_body",
+      "description": "Assinatura de outro corpo (akanbanseq adulterado).",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":8,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "signature_mismatch"
+      },
+      "signed_payload_sha256": "b73d046b6d46a527251b13c12a60c8ed199c180b9784d4cbe8fc7e365ced1dcf"
+    },
+    {
+      "name": "wrong_secret",
+      "description": "Assinatura calculada com outro segredo.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=294334c5c2e46134cba33251323b77c091f09c41c9e66bee18e6a3ff32356c6d",
+      "expected": {
+        "valid": false,
+        "reason": "signature_mismatch"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "tampered_timestamp",
+      "description": "Header com t alterado sem recalcular v1 (t=T+1, now acompanha).",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121606,
+      "header": "t=1763121601,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "signature_mismatch"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "rotation_two_v1_new_secret_verifies",
+      "description": "Rotação: duas v1 (nova, antiga); receptor já com o segredo novo.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375,v1=e1d96c00d632649b082e8727231960166be863ba2726764205d7b7ca2b396d63",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "rotation_two_v1_old_secret_verifies",
+      "description": "Rotação: duas v1 (nova, antiga); receptor ainda com o segredo antigo.",
+      "secret": "whsec_test_old_fedcba9876543210fedcba98765432",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375,v1=e1d96c00d632649b082e8727231960166be863ba2726764205d7b7ca2b396d63",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "rotation_two_v1_order_independent",
+      "description": "Ordem das v1 não importa (antiga primeiro).",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=e1d96c00d632649b082e8727231960166be863ba2726764205d7b7ca2b396d63,v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": true,
+        "reason": "ok"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "rotation_two_v1_none_match",
+      "description": "Duas v1, nenhuma casa com o segredo do receptor.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=294334c5c2e46134cba33251323b77c091f09c41c9e66bee18e6a3ff32356c6d,v1=e1d96c00d632649b082e8727231960166be863ba2726764205d7b7ca2b396d63",
+      "expected": {
+        "valid": false,
+        "reason": "signature_mismatch"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "malformed_no_v1",
+      "description": "Header sem v1.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600",
+      "expected": {
+        "valid": false,
+        "reason": "malformed_header"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "malformed_no_t",
+      "description": "Header sem t.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "v1=311d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "malformed_header"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "malformed_non_hex",
+      "description": "v1 não hexadecimal.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "t=1763121600,v1=zz1d77259b0ecc0a73b6f49162858af6459a5ae1901e15b417b696832e7b1375",
+      "expected": {
+        "valid": false,
+        "reason": "malformed_header"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    },
+    {
+      "name": "malformed_empty",
+      "description": "Header vazio.",
+      "secret": "whsec_test_0123456789abcdef0123456789abcdef",
+      "t": 1763121600,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"evt_0001\",\"source\":\"https://akanban.example.test/akanban/v1/workspaces/ws_1\",\"type\":\"akanban.v1.card.created\",\"time\":\"2025-11-14T12:00:00Z\",\"subject\":\"card_1\",\"datacontenttype\":\"application/json\",\"akanbanworkspace\":\"ws_1\",\"akanbanseq\":7,\"data\":{\"resource\":\"card\",\"id\":\"card_1\",\"version\":1,\"prior_version\":null,\"changed_fields\":[],\"board_id\":\"b_1\",\"snapshot\":null}}",
+      "tolerance_seconds": 300,
+      "now": 1763121605,
+      "header": "",
+      "expected": {
+        "valid": false,
+        "reason": "malformed_header"
+      },
+      "signed_payload_sha256": "e88bdb9d7e2a4374aed5809f8448d64a0b28cd6001edae59c7b7b5c1fb909eea"
+    }
+  ]
+}

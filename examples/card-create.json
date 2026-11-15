@@ -1,0 +1,16 @@
+{
+  "title": "Novo cartão",
+  "column_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0010",
+  "priority": "normal",
+  "assignees": [
+    {
+      "principal_id": "0193f5a2-7c1e-7b3a-9d41-5e2f8a6b0090"
+    }
+  ],
+  "external_refs": [
+    {
+      "system": "example-crm",
+      "id": "task_99"
+    }
+  ]
+}
