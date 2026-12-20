@@ -6,7 +6,7 @@ on:
   push:
     tags: ['v*']
 concurrency:
-  group: ci-}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:

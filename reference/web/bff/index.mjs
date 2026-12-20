@@ -1,20 +1,20 @@
 /**
- * Deliberately small BFF example. Configure AKANBAN_UPSTREAM and inject the OAuth
- * access token server-side (session lookup omitted here); clients never see it.
+ * Deliberately small BFF example. Configure AKANBAN_UPSTREAM and AKANBAN_SESSION_MODULE
+ * (an ES module exporting `lookup(sessionId) -> {accessToken, csrf} | undefined`, backed by
+ * your real session store). It refuses to start without both: there is no default session
+ * and no default CSRF secret. Clients never see the OAuth access token.
  */
 import { createServer } from "node:http";
+import { pathToFileURL } from "node:path";
+import { resolve } from "node:path";
+import { createHandler } from "./app.mjs";
 
 const upstream = process.env.AKANBAN_UPSTREAM;
 if (!upstream) throw new Error("AKANBAN_UPSTREAM is required");
-/** O quê: proxy autenticado para /akanban/v1 (injeta o token no servidor). Onde: ponto de entrada do BFF de exemplo. */
-async function handle(request, response) {
-  if (!request.url?.startsWith("/akanban/v1/") || !request.headers.cookie?.includes("akanban_session=")) { response.writeHead(401); response.end(); return; }
-  if (["POST", "PATCH", "DELETE"].includes(request.method ?? "") && request.headers["x-csrf-token"] !== process.env.AKANBAN_CSRF_TOKEN) { response.writeHead(403); response.end(); return; }
-  const target = new URL(request.url, upstream); const body = ["GET", "HEAD"].includes(request.method ?? "") ? undefined : request;
-  const proxied = await fetch(target, { method: request.method, body, duplex: body ? "half" : undefined, headers: { accept: request.headers.accept ?? "application/json", "content-type": request.headers["content-type"] ?? "application/json", authorization: `Bearer ${process.env.AKANBAN_ACCESS_TOKEN ?? ""}`, ...(request.headers["if-match"] ? { "if-match": request.headers["if-match"] } : {}), ...(request.headers["idempotency-key"] ? { "idempotency-key": request.headers["idempotency-key"] } : {}) } });
-  response.writeHead(proxied.status, { "content-type": proxied.headers.get("content-type") ?? "application/json", "content-security-policy": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" });
-  response.end(Buffer.from(await proxied.arrayBuffer()));
-}
+const sessionModule = process.env.AKANBAN_SESSION_MODULE;
+if (!sessionModule) throw new Error("AKANBAN_SESSION_MODULE is required (fail-closed: no session store, no BFF)");
+const sessions = await import(pathToFileURL(resolve(sessionModule)).href);
+const handle = createHandler({ upstream, sessions });
 
 createServer((request, response) => {
   handle(request, response).catch((error) => {
